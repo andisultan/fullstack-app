@@ -24,4 +24,28 @@ export const authController = {
       data: result,
     });
   }) satisfies RequestHandler,
+
+  getMe: (async (req, res) => {
+    const userId = req.user?.id;
+    if (userId == null) {
+      res.sendStatus(401);
+      return;
+    }
+
+    const user = await authService.getMe(userId);
+
+    sendSuccess(res, {
+      message: "User profile retrieved successfully",
+      data: user,
+    });
+  }) satisfies RequestHandler,
+
+  logout: (async (_req, res) => {
+    await authService.logout();
+
+    sendSuccess(res, {
+      message: "Logout successful",
+      data: null,
+    });
+  }) satisfies RequestHandler,
 };

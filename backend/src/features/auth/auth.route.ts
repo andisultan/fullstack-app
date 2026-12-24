@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { authenticate } from "../../middlewares/auth.middleware.js";
 import { authLimiter } from "../../middlewares/rate-limit.middleware.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { authController } from "./auth.controller.js";
@@ -67,5 +68,9 @@ router.post("/register", authLimiter, validate(registerSchema, "body"), authCont
  *         $ref: '#/components/responses/TooManyRequests'
  */
 router.post("/login", authLimiter, validate(loginSchema, "body"), authController.login);
+
+router.get("/me", authenticate, authController.getMe);
+
+router.post("/logout", authenticate, authController.logout);
 
 export default router;

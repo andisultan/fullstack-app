@@ -50,4 +50,17 @@ export const authService = {
       tokenType: "Bearer" as const,
     };
   },
+
+  async getMe(userId: string) {
+    const user = await authRepository.findById(userId);
+    if (!user) {
+      throw new AppError("User not found", 404, "USER_NOT_FOUND");
+    }
+
+    return user;
+  },
+
+  async logout() {
+    return null;
+  },
 };
