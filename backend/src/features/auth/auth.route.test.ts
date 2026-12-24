@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../app.js";
 import { hashPassword } from "../../common/utils/password.util.js";
 

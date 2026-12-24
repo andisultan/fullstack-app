@@ -1,6 +1,6 @@
 import type { Server } from "node:http";
-import { prisma } from "./prisma.js";
 import { logger } from "./logger.js";
+import { prisma } from "./prisma.js";
 
 const SHUTDOWN_TIMEOUT = 10_000;
 

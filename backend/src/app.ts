@@ -1,22 +1,20 @@
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
 import compression from "compression";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
+// Config
+import { corsOptions } from "./config/cors.js";
 import { swaggerSpec } from "./docs/swagger.js";
-
 // Routes modules
 import authRouter from "./features/auth/auth.route.js";
 import healthRoutes from "./features/health/health.route.js";
-
-// Middlewares
-import { requestIdMiddleware } from "./middlewares/request-id.middleware.js";
-import { notFoundHandler } from "./middlewares/not-found.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { httpLogger } from "./middlewares/logger.middleware.js";
+import { notFoundHandler } from "./middlewares/not-found.middleware.js";
 import { apiLimiter } from "./middlewares/rate-limit.middleware.js";
-// Config
-import { corsOptions } from "./config/cors.js";
+// Middlewares
+import { requestIdMiddleware } from "./middlewares/request-id.middleware.js";
 
 const app = express();
 

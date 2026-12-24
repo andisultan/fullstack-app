@@ -1,4 +1,4 @@
-import cors from "cors";
+import type cors from "cors";
 import { env } from "./env.js";
 
 const allowedOrigins = env.CORS_ORIGINS.split(",")

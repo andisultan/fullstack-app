@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { sendSuccess } from "../../common/utils/response.util.js";
 import { authService } from "./auth.service.js";
-import type { RegisterDTO, LoginDTO } from "./auth.validation.js";
+import type { LoginDTO, RegisterDTO } from "./auth.validation.js";
 
 export const authController = {
   register: (async (_req, res) => {

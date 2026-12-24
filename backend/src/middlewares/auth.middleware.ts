@@ -18,30 +18,28 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
   }
 
   // Step 1: Verify access token
-  let payload;
-
   try {
-    payload = verifyAccessToken(token);
+    const payload = verifyAccessToken(token);
+
+    // Step 2: Verify user from database
+    try {
+      const user = await authRepository.findById(payload.id);
+
+      if (!user) {
+        return next(new AppError("User no longer exists", 401, "INVALID_TOKEN"));
+      }
+
+      req.user = {
+        id: user.id,
+        role: user.role,
+      };
+
+      return next();
+    } catch (error) {
+      // Database or unexpected errors should be handled by global error handler.
+      return next(error);
+    }
   } catch {
     return next(new AppError("Invalid or expired access token", 401, "INVALID_TOKEN"));
-  }
-
-  // Step 2: Verify user from database
-  try {
-    const user = await authRepository.findById(payload.id);
-
-    if (!user) {
-      return next(new AppError("User no longer exists", 401, "INVALID_TOKEN"));
-    }
-
-    req.user = {
-      id: user.id,
-      role: user.role,
-    };
-
-    return next();
-  } catch (error) {
-    // Database or unexpected errors should be handled by global error handler.
-    return next(error);
   }
 };

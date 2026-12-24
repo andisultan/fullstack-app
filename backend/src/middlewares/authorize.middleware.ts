@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
-import type { UserRole } from "../generated/prisma/client.js";
 import { AppError } from "../common/errors/app-error.js";
+import type { UserRole } from "../generated/prisma/client.js";
 
 export function authorize(...allowedRoles: UserRole[]): RequestHandler {
   return (req, _res, next) => {

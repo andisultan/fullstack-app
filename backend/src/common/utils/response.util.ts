@@ -1,9 +1,9 @@
 import type { Response } from "express";
 import type {
-  SuccessResponse,
+  ErrorDetail,
   ErrorResponse,
   PaginationMeta,
-  ErrorDetail,
+  SuccessResponse,
 } from "../types/api-response.type.js";
 
 interface SuccessOptions<T> {

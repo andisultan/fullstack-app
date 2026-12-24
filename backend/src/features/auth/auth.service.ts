@@ -1,9 +1,9 @@
-import { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../common/errors/app-error.js";
-import { hashPassword, comparePassword } from "../../common/utils/password.util.js";
 import { signAccessToken } from "../../common/utils/jwt.util.js";
+import { comparePassword, hashPassword } from "../../common/utils/password.util.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { authRepository } from "./auth.repository.js";
-import type { RegisterInput, LoginInput } from "./auth.types.js";
+import type { LoginInput, RegisterInput } from "./auth.types.js";
 
 export const authService = {
   async register(input: RegisterInput) {
@@ -27,15 +27,12 @@ export const authService = {
 
   async login(input: LoginInput) {
     const normalizedEmail = input.email.toLowerCase();
-
     const user = await authRepository.findByEmail(normalizedEmail);
-
     if (!user) {
       throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
     }
 
     const isPasswordValid = await comparePassword(input.password, user.passwordHash);
-
     if (!isPasswordValid) {
       throw new AppError("Invalid email or password", 401, "INVALID_CREDENTIALS");
     }

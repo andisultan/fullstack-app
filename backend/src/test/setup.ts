@@ -11,6 +11,6 @@ if (!databaseUrl) {
 }
 
 const databaseName = new URL(databaseUrl).pathname.replace(/^\/+/, "").split("?")[0];
-if (databaseName !== "express_api_test") {
+if (databaseName !== "fullstack_app_test") {
   throw new Error(`Integration tests must use express_api_test, received: ${databaseName}`);
 }
