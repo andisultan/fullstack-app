@@ -1,6 +1,11 @@
 import { AppError } from "../../common/errors/app-error.js";
 import { signAccessToken } from "../../common/utils/jwt.util.js";
 import { comparePassword, hashPassword } from "../../common/utils/password.util.js";
+import {
+  generateRefreshToken,
+  hashRefreshToken,
+  REFRESH_TOKEN_TTL_MS,
+} from "../../common/utils/refresh-token.util.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { authRepository } from "./auth.repository.js";
 import type { LoginInput, RegisterInput } from "./auth.types.js";
@@ -42,11 +47,71 @@ export const authService = {
       role: user.role,
     });
 
+    const refreshToken = generateRefreshToken();
+    const tokenHash = hashRefreshToken(refreshToken);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+    await authRepository.createSession({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+    });
+
     const { passwordHash: _passwordHash, ...publicUser } = user;
 
     return {
       user: publicUser,
       accessToken,
+      refreshToken,
+      tokenType: "Bearer" as const,
+    };
+  },
+
+  async refresh(refreshToken: string) {
+    if (!refreshToken) {
+      throw new AppError("Refresh token is required", 401, "INVALID_REFRESH_TOKEN");
+    }
+
+    const tokenHash = hashRefreshToken(refreshToken);
+
+    const session = await authRepository.findSessionByTokenHash(tokenHash);
+    if (!session || session.revokedAt !== null || session.expiresAt <= new Date()) {
+      throw new AppError("Invalid or expired refresh token", 401, "INVALID_REFRESH_TOKEN");
+    }
+
+    const user = await authRepository.findById(session.userId);
+    if (!user) {
+      throw new AppError("User no longer exists", 401, "INVALID_REFRESH_TOKEN");
+    }
+
+    const newRefreshToken = generateRefreshToken();
+    const newTokenHash = hashRefreshToken(newRefreshToken);
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+
+    const rotated = await authRepository.rotateSession({
+      sessionId: session.id,
+      userId: user.id,
+      tokenHash: newTokenHash,
+      expiresAt,
+    });
+
+    if (!rotated) {
+      throw new AppError(
+        "Refresh token has already been used or expired",
+        401,
+        "INVALID_REFRESH_TOKEN",
+      );
+    }
+
+    const accessToken = signAccessToken({
+      id: user.id,
+      role: user.role,
+    });
+
+    return {
+      user,
+      accessToken,
+      refreshToken: newRefreshToken,
       tokenType: "Bearer" as const,
     };
   },
@@ -60,7 +125,17 @@ export const authService = {
     return user;
   },
 
-  async logout() {
-    return null;
+  async logout(refreshToken: string | undefined) {
+    if (!refreshToken) {
+      return;
+    }
+
+    const tokenHash = hashRefreshToken(refreshToken);
+    const session = await authRepository.findSessionByTokenHash(tokenHash);
+    if (!session || session.revokedAt !== null) {
+      return;
+    }
+
+    await authRepository.revokeSession(session.id);
   },
 };

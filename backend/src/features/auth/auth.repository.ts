@@ -39,4 +39,77 @@ export const authRepository = {
       },
     });
   },
+
+  async createSession(input: { userId: string; tokenHash: string; expiresAt: Date }) {
+    return prisma.session.create({
+      data: input,
+    });
+  },
+
+  async findSessionByTokenHash(tokenHash: string) {
+    return prisma.session.findUnique({
+      where: { tokenHash },
+    });
+  },
+
+  async revokeSession(sessionId: string) {
+    return prisma.session.updateMany({
+      where: {
+        id: sessionId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+  },
+
+  async revokeAllSessions(userId: string) {
+    return prisma.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+      },
+      data: {
+        revokedAt: new Date(),
+      },
+    });
+  },
+
+  async rotateSession(input: {
+    sessionId: string;
+    userId: string;
+    tokenHash: string;
+    expiresAt: Date;
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const revoked = await tx.session.updateMany({
+        where: {
+          id: input.sessionId,
+          userId: input.userId,
+          revokedAt: null,
+          expiresAt: {
+            gt: new Date(),
+          },
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      });
+
+      if (revoked.count !== 1) {
+        return false;
+      }
+
+      await tx.session.create({
+        data: {
+          userId: input.userId,
+          tokenHash: input.tokenHash,
+          expiresAt: input.expiresAt,
+        },
+      });
+
+      return true;
+    });
+  },
 };

@@ -56,6 +56,11 @@ router.post("/register", authLimiter, validate(registerSchema, "body"), authCont
  *     responses:
  *       "200":
  *         description: Login successful.
+ *         headers:
+ *           Set-Cookie:
+ *             description: HTTP-only refresh token cookie.
+ *             schema:
+ *               type: string
  *         content:
  *           application/json:
  *             schema:
@@ -69,8 +74,80 @@ router.post("/register", authLimiter, validate(registerSchema, "body"), authCont
  */
 router.post("/login", authLimiter, validate(loginSchema, "body"), authController.login);
 
+/**
+ * @openapi
+ * /api/v1/auth/me:
+ *   get:
+ *     tags:
+ *       - Authentication
+ *     summary: Get authenticated user
+ *     description: Returns the profile of the user associated with the bearer access token.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       "200":
+ *         description: User profile retrieved successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/MeResponse'
+ *       "401":
+ *         $ref: '#/components/responses/Unauthorized'
+ *       "404":
+ *         $ref: '#/components/responses/NotFound'
+ */
 router.get("/me", authenticate, authController.getMe);
 
-router.post("/logout", authenticate, authController.logout);
+/**
+ * @openapi
+ * /api/v1/auth/refresh:
+ *   post:
+ *     tags:
+ *       - Authentication
+ *     summary: Refresh authentication tokens
+ *     description: Rotates the refresh-token session using the HTTP-only refresh_token cookie.
+ *     security:
+ *       - refreshTokenCookie: []
+ *     responses:
+ *       "200":
+ *         description: Token refreshed successfully.
+ *         headers:
+ *           Set-Cookie:
+ *             description: HTTP-only rotated refresh token cookie.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/RefreshResponse'
+ *       "401":
+ *         $ref: '#/components/responses/Unauthorized'
+ */
+router.post("/refresh", authController.refresh);
+
+/**
+ * @openapi
+ * /api/v1/auth/logout:
+ *   post:
+ *     tags:
+ *       - Authentication
+ *     summary: Logout user
+ *     description: Revokes the refresh-token session and clears the refresh_token cookie.
+ *     security:
+ *       - refreshTokenCookie: []
+ *     responses:
+ *       "200":
+ *         description: Logout successful.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Refresh token cookie cleared.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/LogoutResponse'
+ */
+router.post("/logout", authController.logout);
 
 export default router;

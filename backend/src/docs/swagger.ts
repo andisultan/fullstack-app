@@ -28,6 +28,12 @@ const swaggerOptions: swaggerJsdoc.Options = {
           bearerFormat: "JWT",
           description: "Enter your JWT access token.",
         },
+        refreshTokenCookie: {
+          type: "apiKey",
+          in: "cookie",
+          name: "refresh_token",
+          description: "HTTP-only refresh token cookie.",
+        },
       },
       responses: {
         BadRequest: {
@@ -272,21 +278,64 @@ const swaggerOptions: swaggerJsdoc.Options = {
             success: { type: "boolean", example: true },
             message: { type: "string", example: "Login successful" },
             data: {
+              $ref: "#/components/schemas/AuthResult",
+            },
+          },
+        },
+
+        AuthResult: {
+          type: "object",
+          required: ["user", "accessToken", "tokenType"],
+          properties: {
+            user: {
+              $ref: "#/components/schemas/PublicUser",
+            },
+            accessToken: {
+              type: "string",
+              example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+            },
+            tokenType: {
+              type: "string",
+              enum: ["Bearer"],
+              example: "Bearer",
+            },
+          },
+        },
+
+        MeResponse: {
+          type: "object",
+          required: ["success", "message", "data"],
+          properties: {
+            success: { type: "boolean", example: true },
+            message: { type: "string", example: "User profile retrieved successfully" },
+            data: {
+              $ref: "#/components/schemas/PublicUser",
+            },
+          },
+        },
+
+        RefreshResponse: {
+          type: "object",
+          required: ["success", "message", "data"],
+          properties: {
+            success: { type: "boolean", example: true },
+            message: { type: "string", example: "Token refreshed successfully" },
+            data: {
+              $ref: "#/components/schemas/AuthResult",
+            },
+          },
+        },
+
+        LogoutResponse: {
+          type: "object",
+          required: ["success", "message", "data"],
+          properties: {
+            success: { type: "boolean", example: true },
+            message: { type: "string", example: "Logout successful" },
+            data: {
               type: "object",
-              properties: {
-                user: {
-                  $ref: "#/components/schemas/PublicUser",
-                },
-                accessToken: {
-                  type: "string",
-                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-                },
-                tokenType: {
-                  type: "string",
-                  enum: ["Bearer"],
-                  example: "Bearer",
-                },
-              },
+              nullable: true,
+              example: null,
             },
           },
         },

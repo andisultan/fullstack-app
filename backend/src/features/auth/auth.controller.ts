@@ -1,5 +1,7 @@
 import type { RequestHandler } from "express";
+import { REFRESH_TOKEN_TTL_MS } from "../../common/utils/refresh-token.util.js";
 import { sendSuccess } from "../../common/utils/response.util.js";
+import { env } from "../../config/env.js";
 import { authService } from "./auth.service.js";
 import type { LoginDTO, RegisterDTO } from "./auth.validation.js";
 
@@ -19,9 +21,38 @@ export const authController = {
     const body = res.locals.validated as LoginDTO;
     const result = await authService.login(body);
 
+    const { refreshToken, ...responseData } = result;
+
+    res.cookie("refresh_token", refreshToken, {
+      httpOnly: true,
+      secure: env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: REFRESH_TOKEN_TTL_MS,
+    });
+
     sendSuccess(res, {
       message: "Login successful",
-      data: result,
+      data: responseData,
+    });
+  }) satisfies RequestHandler,
+
+  refresh: (async (req, res) => {
+    const refreshToken = req.cookies?.refresh_token;
+    const result = await authService.refresh(refreshToken);
+    const { refreshToken: newRefreshToken, ...responseData } = result;
+
+    res.cookie("refresh_token", newRefreshToken, {
+      httpOnly: true,
+      secure: env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: REFRESH_TOKEN_TTL_MS,
+    });
+
+    sendSuccess(res, {
+      message: "Token refreshed successfully",
+      data: responseData,
     });
   }) satisfies RequestHandler,
 
@@ -40,8 +71,17 @@ export const authController = {
     });
   }) satisfies RequestHandler,
 
-  logout: (async (_req, res) => {
-    await authService.logout();
+  logout: (async (req, res) => {
+    const refreshToken = req.cookies?.refresh_token;
+
+    await authService.logout(refreshToken);
+
+    res.clearCookie("refresh_token", {
+      httpOnly: true,
+      secure: env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
 
     sendSuccess(res, {
       message: "Logout successful",

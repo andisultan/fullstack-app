@@ -1,8 +1,10 @@
 import compression from "compression";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import swaggerUi from "swagger-ui-express";
+
 // Config
 import { corsOptions } from "./config/cors.js";
 import { swaggerSpec } from "./docs/swagger.js";
@@ -23,6 +25,7 @@ app.use(requestIdMiddleware);
 
 // Security headers
 app.use(helmet());
+app.use(cookieParser());
 app.use(cors(corsOptions));
 app.use(compression());
 app.use(httpLogger);
